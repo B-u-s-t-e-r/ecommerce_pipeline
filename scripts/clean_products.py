@@ -29,74 +29,82 @@ df['product_name'] = (df['product_name']
                       .str.replace(r'\s+', ' ', regex=True)
                       .str.strip())
 
-# ── Stop words ────────────────────────────────────────────────────────
-STOP_WORDS = {
-    'pro', 'plus', 'lite', 'max', 'mini', 'air', 'neo', 'se', 'ce', 'gt',
-    'note', '5g', '4g', 'usb', 'type', 'wifi', 'wi-fi', 'smart', 'ultra',
-    'bluetooth', 'wireless', 'tempered', 'glass', 'screen', 'protector',
-    'laptop', 'phone', 'mobile', 'watch', 'earbuds', 'earphone', 'headphone',
-    'charger', 'adapter', 'cable', 'case', 'cover', 'stand', 'bag', 'backpack',
-    'camera', 'ring', 'light', 'tripod', 'speaker', 'keyboard', 'mouse',
-    'monitor', 'tablet', 'pad', 'hub', 'reader', 'card', 'power', 'bank',
-    'led', 'rgb', 'hd', 'full', 'true', 'noise', 'dual', 'anc', 'tws',
-    '1tb', '2tb', '512gb', '256gb', '128gb', '64gb', '32gb', '16gb',
-    '8gb', '4gb', '2gb', 'gb', 'mb', 'mp', 'mah', 'watt', '20w', '45w', '65w',
-    'spiral', 'portable', 'professional', 'compatible', 'original', 'shock',
-    'proof', 'clear', 'back', 'hard', 'hybrid', 'armour', 'polyester'
+# ── Multi-word brand definitions ──────────────────────────────────────
+# ONLY brands that are genuinely multi-word go here
+# Everything else defaults to first word only
+MULTI_WORD_BRANDS = [
+    'CP PLUS',
+    'American Tourister',
+    'PC SQUARE',
+    'Brand Conquer',
+    'Fur Jaden',
+    'Half Moon',
+    'Ant Esports',
+    'LS LAPSTER',
+    'WOW IMAGINE',
+    'Tough Lee',
+    'Red Lemon',
+    'LINC Pentonic',
+    'SKY HUB',
+]
+
+# Build lookup: first word → full brand name
+# e.g. 'CP' → 'CP PLUS', 'American' → 'American Tourister'
+FIRST_WORD_TO_BRAND = {}
+for brand in MULTI_WORD_BRANDS:
+    first = brand.split()[0]
+    FIRST_WORD_TO_BRAND[first] = brand
+
+# Single word casing corrections
+SINGLE_WORD_CORRECTIONS = {
+    'Oneplus':   'OnePlus',
+    'ONEPLUS':   'OnePlus',
+    'Realme':    'realme',
+    'REALME':    'realme',
+    'Boat':      'boAt',
+    'BOAT':      'boAt',
+    'Digitek':   'DIGITEK',
+    'DIGITEK':   'DIGITEK',
+    'Opentech':  'OpenTech',
+    'OPENTECH':  'OpenTech',
+    'Humble':    'HUMBLE',
+    'HUMBLE':    'HUMBLE',
+    'Homemate':  'HomeMate',
+    'HOMEMATE':  'HomeMate',
+    'Lava':      'Lava',
+    'LAVA':      'Lava',
 }
 
-# ── Extract brand (as-is, no case change) ────────────────────────────
+# ── Extract brand ─────────────────────────────────────────────────────
 def extract_brand(name):
+    if not isinstance(name, str) or pd.isna(name):
+        return 'Unknown'
+
+    # Remove everything after ( or [
     name = re.sub(r'[\(\[].*', '', name).strip()
+    # Remove ® ™ symbols
     name = re.sub(r'[®™°]', '', name).strip()
-    words = name.split()
-    brand_words = []
-    for word in words:
-        if word.lower() in STOP_WORDS:
-            break
-        if re.match(r'^[A-Z0-9]*\d+[A-Z0-9]*$', word) and len(word) > 2:
-            break
-        if word.replace('.', '').isnumeric():
-            break
-        brand_words.append(word)
-        if len(brand_words) == 3:
-            break
-    result = ' '.join(brand_words).strip()
-    return result if result else 'Unknown'
+    # Collapse spaces
+    name = re.sub(r'\s+', ' ', name).strip()
+
+    if not name:
+        return 'Unknown'
+
+    # Get first word
+    first_word = name.split()[0].strip()
+
+    # Check if first word belongs to a known multi-word brand
+    if first_word in FIRST_WORD_TO_BRAND:
+        return FIRST_WORD_TO_BRAND[first_word]
+
+    # Apply single word corrections
+    if first_word in SINGLE_WORD_CORRECTIONS:
+        return SINGLE_WORD_CORRECTIONS[first_word]
+
+    # Default — return first word as-is
+    return first_word
 
 df['brand'] = df['product_name'].apply(extract_brand)
-
-# ── Known brand corrections ───────────────────────────────────────────
-KNOWN_BRANDS = {
-    'Oneplus':          'OnePlus',
-    'Oneplus Nord':     'OnePlus',
-    'Oneplus Bullets':  'OnePlus',
-    'Realme':           'realme',
-    'Realme Narzo':     'realme',
-    'Boat':             'boAt',
-    'Boat Airdopes':    'boAt',
-    'Boat Rockerz':     'boAt',
-    'DIGITEK':          'DIGITEK',
-    'OpenTech':         'OpenTech',
-    'HUMBLE':           'HUMBLE',
-    'CP':               'CP PLUS',
-    'Lava':             'Lava',
-    'American':         'American Tourister',
-    'PC':               'PC SQUARE',
-    'Brand':            'Brand Conquer',
-    'Fur':              'Fur Jaden',
-    'Half':             'Half Moon',
-    'Ant':              'Ant Esports',
-    'LS':               'LS LAPSTER',
-    'WOW':              'WOW IMAGINE',
-    'Tough':            'Tough Lee',
-    'Red':              'Red Lemon',
-    'LINC':             'LINC Pentonic',
-    'HomeMate':         'HomeMate',
-    'SKY':              'SKY HUB',
-}
-
-df['brand'] = df['brand'].replace(KNOWN_BRANDS)
 
 # ── Clean price columns ───────────────────────────────────────────────
 def clean_price(series):
@@ -113,10 +121,14 @@ df['discounted_price'] = clean_price(df['discounted_price'])
 df['review_count'] = (df['review_count']
                       .astype(str)
                       .str.replace(',', '', regex=False))
-df['review_count'] = pd.to_numeric(df['review_count'], errors='coerce').fillna(0).astype(int)
+df['review_count'] = pd.to_numeric(
+    df['review_count'], errors='coerce').fillna(0).astype(int)
 
 # ── Clean rating ──────────────────────────────────────────────────────
-df['rating'] = df['rating'].astype(str).str.extract(r'(\d+\.?\d*)').astype(float)
+df['rating'] = (df['rating']
+                .astype(str)
+                .str.extract(r'(\d+\.?\d*)')[0]
+                .astype(float))
 df['rating'] = df['rating'].clip(1.0, 5.0).fillna(3.5)
 
 # ── Drop rows with missing or zero price ─────────────────────────────
@@ -131,20 +143,27 @@ print(f"Dropped {before - len(df)} duplicate rows")
 
 # ── Infer category from product name ─────────────────────────────────
 def infer_category(name):
+    if not isinstance(name, str):
+        return 'Accessories'
     name = name.lower()
-    if any(x in name for x in ['phone', 'mobile', 'redmi', 'oneplus', 'samsung galaxy',
-                                 'realme', 'poco', 'vivo', 'oppo', 'iqoo', 'nothing phone',
-                                 'narzo', 'nord', 'iphone']):
+    if any(x in name for x in ['phone', 'mobile', 'redmi', 'oneplus',
+                                 'samsung galaxy', 'realme', 'poco',
+                                 'vivo', 'oppo', 'iqoo', 'nothing phone',
+                                 'narzo', 'nord', 'iphone', 'lava yuva',
+                                 '5g', '4g ram']):
         return 'Mobiles'
-    elif any(x in name for x in ['laptop', 'notebook', 'macbook', 'chromebook',
-                                   'vivobook', 'ideapad', 'thinkpad', 'zenbook']):
+    elif any(x in name for x in ['laptop', 'notebook', 'macbook',
+                                   'chromebook', 'vivobook', 'ideapad',
+                                   'thinkpad', 'zenbook']):
         return 'Laptops'
-    elif any(x in name for x in ['earphone', 'earbuds', 'headphone', 'airdopes',
-                                   'airpods', 'buds', 'neckband', 'in ear', 'over ear',
+    elif any(x in name for x in ['earphone', 'earbuds', 'headphone',
+                                   'airdopes', 'airpods', 'buds',
+                                   'neckband', 'in ear', 'over ear',
                                    'on ear', 'bullets', 'rockerz']):
         return 'Headphones'
-    elif any(x in name for x in ['watch', 'smartwatch', 'smart watch', 'fitness band',
-                                   'fitness tracker', 'fire-boltt', 'noise colorfit',
+    elif any(x in name for x in ['watch', 'smartwatch', 'smart watch',
+                                   'fitness band', 'fitness tracker',
+                                   'fire-boltt', 'noise colorfit',
                                    'amazfit', 'fastrack reflex']):
         return 'Smartwatches'
     elif any(x in name for x in ['tablet', 'ipad', 'tab ']):
@@ -167,15 +186,25 @@ df['discount_pct'] = np.where(
 df['price'] = df['discounted_price'].fillna(df['price'])
 df.drop(columns=['discounted_price'], inplace=True)
 
+# ── Drop rows where final price is still null or zero ─────────────────
+before = len(df)
+df = df[df['price'].notna() & (df['price'] > 0)]
+print(f"Dropped {before - len(df)} more rows after price fix")
+
 # ── Generate synthetic columns ────────────────────────────────────────
 np.random.seed(42)
-df['cost_price'] = (df['price'] * np.random.uniform(0.45, 0.65, len(df))).round(2)
+df['cost_price'] = (
+    df['price'] * np.random.uniform(0.45, 0.65, len(df))
+).round(2)
+
 df['stock_quantity'] = np.random.randint(10, 500, len(df))
 
 low_stock_idx = df.sample(frac=0.08, random_state=42).index
-df.loc[low_stock_idx, 'stock_quantity'] = np.random.randint(0, 10, len(low_stock_idx))
+df.loc[low_stock_idx, 'stock_quantity'] = np.random.randint(
+    0, 10, len(low_stock_idx))
 
-df['is_active'] = np.random.choice([True, False], len(df), p=[0.95, 0.05])
+df['is_active'] = np.random.choice(
+    [True, False], len(df), p=[0.95, 0.05])
 
 # ── Add product_id ────────────────────────────────────────────────────
 df.reset_index(drop=True, inplace=True)
@@ -191,4 +220,9 @@ os.makedirs('data/processed', exist_ok=True)
 df.to_csv('data/processed/products_clean.csv', index=False)
 
 print(f"\nFinal clean rows: {len(df)}")
-print(df.head(5).to_string())
+print(f"Unique brands: {df['brand'].nunique()}")
+print(f"\nTop 30 brands:")
+print(df['brand'].value_counts().head(30).to_string())
+print(f"\nSample rows:")
+print(df[['product_id', 'product_name', 'brand', 'category',
+          'price', 'rating']].head(10).to_string())
