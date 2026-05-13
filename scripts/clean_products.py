@@ -145,33 +145,163 @@ print(f"Dropped {before - len(df)} duplicate rows")
 def infer_category(name):
     if not isinstance(name, str):
         return 'Accessories'
-    name = name.lower()
-    if any(x in name for x in ['phone', 'mobile', 'redmi', 'oneplus',
-                                 'samsung galaxy', 'realme', 'poco',
-                                 'vivo', 'oppo', 'iqoo', 'nothing phone',
-                                 'narzo', 'nord', 'iphone', 'lava yuva',
-                                 '5g', '4g ram']):
-        return 'Mobiles'
-    elif any(x in name for x in ['laptop', 'notebook', 'macbook',
-                                   'chromebook', 'vivobook', 'ideapad',
-                                   'thinkpad', 'zenbook']):
-        return 'Laptops'
-    elif any(x in name for x in ['earphone', 'earbuds', 'headphone',
-                                   'airdopes', 'airpods', 'buds',
-                                   'neckband', 'in ear', 'over ear',
-                                   'on ear', 'bullets', 'rockerz']):
-        return 'Headphones'
-    elif any(x in name for x in ['watch', 'smartwatch', 'smart watch',
-                                   'fitness band', 'fitness tracker',
-                                   'fire-boltt', 'noise colorfit',
-                                   'amazfit', 'fastrack reflex']):
-        return 'Smartwatches'
-    elif any(x in name for x in ['tablet', 'ipad', 'tab ']):
-        return 'Tablets'
-    else:
+    
+    # Remove all spaces and lowercase — makes matching reliable
+    n = name.lower().replace(' ', '')
+    if 'samsung' in name.lower() and 'm33' in name.lower():
+        print(f"DEBUG: {n[:100]}")
+
+    # ── Step 1: Accessories ───────────────────────────────────────────
+    if any(x in n for x in [
+        'chargingcable', 'usbcable', 'datacable', 'typeccable',
+        'microusbcable', 'lightningcable', 'cableprotector',
+        'cablesaver', 'chargingdock', 'poweradapter',
+        'walladapter', 'fastcharger',
+        'wirelesscharger', 'carcharger', 'powerbank',
+        'screenguard', 'screenprotector', 'temperedglass',
+        'backcover', 'phonecase', 'mobilecover', 'mobilecase',
+        'flipcover', 'walletcase', 'shockproofcase',
+        'laptopbag', 'laptopsleeve', 'laptopbackpack',
+        'carryingcase', 'travelpouch',
+        'laptopstand', 'laptoptable', 'phonestand', 'phoneholder',
+        'phonemount', 'carmount', 'carholder', 'wallmount',
+        'monitorstand', 'tabletstand', 'mobilestand',
+        'mechanicalkeyboard', 'wirelesskeyboard', 'gamingkeyboard',
+        'wirelessmouse', 'gamingmouse', 'opticalmouse', 'mousepad',
+        'coolingpad', 'laptopcooler',
+        'pendrive', 'usbdrive', 'flashdrive',
+        'memorycard', 'sdcard', 'microsd',
+        'harddisk', 'externalhard', 'portablessd', 'externalssd',
+        'cardreader', 'otgcable', 'otgadapter',
+        'usbhub', 'typechub', 'hdmicable', 'hdmiadapter',
+        'wifiadapter', 'bluetoothadapter', 'bluetoothreceiver',
+        'tripod', 'ringlight', 'ledring', 'selfistick',
+        'gimbal', 'cameralens', 'lenscap',
+        'cleaningkit', 'cleaningbrush', 'screencleaner',
+        'dustcleaner', 'gapduster', 'keycappuller', 'cappuller',
+        'cctv', 'securitycamera', 'ipcamera', 'wificamera',
+        'smartremote', 'irremote', 'irblaster',
+        'smartplug', 'smartbulb',
+        'gamecontroller', 'gamepad', 'joystick',
+        'popsocket', 'phonegrip',
+        'wriststrap', 'watchstrap', 'watchband',
+        'screenmagnifier', 'antitheft',
+        'extensioncord', 'powerstrip', 'surgeprotector',
+        'webcam', 'earphonecase', 'airpodscase', 'earbudcase',
+        'multifunction', 'multifunctional',
+        'neckstrap', 'shoulderstrap',
+        'mobileholder', 'tabletopholder', 'tabletopholder',
+        'universalholder', 'mobiletabletop',
+    ]):
         return 'Accessories'
 
+    # ── Step 2: Mobiles ───────────────────────────────────────────────
+    if any(x in n for x in [
+        'gbram', 'gbstorage', 'gb,128gb', 'gb,64gb', 'gb,256gb', 'gb,32gb',
+        '6gb,', '8gb,', '4gb,', '12gb,', '3gb,',
+        '128gbstorage', '64gbstorage', '256gbstorage',
+        '6000mah', '5000mah', '4500mah', '4000mah', '3000mah',
+        '4gb,', '6gb,', '8gb,', '12gb,', '16gb,', '3gb,',
+        '128gb)', '64gb)', '256gb)', '512gb)',
+        '5000mah', '6000mah', '4500mah', '4000mah', '5000 mah',
+        'snapdragon', 'mediatek', 'dimensity', 'heliog',
+        'triplecamera', 'quadcamera',
+        'rearcamera', 'frontcamera',
+        'amoleddisplay', 'superamoled',
+        'fingerprintsensor', 'faceunlock',
+        'dualsim', 'nanosim',
+    ]):
+        return 'Mobiles'
+
+    # ── Step 3: Laptops ───────────────────────────────────────────────
+    if any(x in n for x in [
+        'intelcorei', 'intelcorem',
+        'amdryzen', 'applem1', 'applem2', 'applem3',
+        'intelceleron', 'intelpentium',
+        'nvidiageforce', 'amdradeon',
+        'windows11', 'windows10',
+        'chromeos', 'macos',
+        'gaminglaptop', 'businesslaptop',
+        'thinandlight',
+    ]):
+        return 'Laptops'
+
+    # ── Step 4: Headphones ────────────────────────────────────────────
+    if any(x in n for x in [
+        'trulywireless', 'twsearbuds',
+        'inearearbuds', 'inearearphone',
+        'wirelessearbuds', 'wiredearphone',
+        'overearheadphone', 'onearheadphone',
+        'noisecancellingheadphone', 'ancheadphone',
+        'gamingheadset', 'neckbandearphone',
+        '12mmdriver', '13mmdriver', '10mmdriver', '40mmdriver',
+        '12.4mm', '10mmtitanium',
+        'playtime', 'hrsplaytime',
+        'airdopes', 'rockerz', 'bassheads',
+        'airpodspro', 'airpodsmax',
+        'earphoneswithmic', 'earbudswithmic',
+        'bluetoothearphone', 'bluetoothearbuds',
+        'neckbandbluetooth',
+        'hrsplayback', 'hrplayback', 'hrsplaytime',
+        'inearheadphone', 'inearearphone',
+    ]):
+        return 'Headphones'
+
+    # ── Step 5: Smartwatches ──────────────────────────────────────────
+    if any(x in n for x in [
+        'smartwatch', 'smartband',
+        'fitnessband', 'fitnesstracker',
+        'activitytracker',
+        'fire-boltt', 'fireboltt',
+        'noisecolorfit',
+        'amazfit', 'fastrackreeflex',
+        'bluetoothcallingwatch',
+        'callingwatch', 'spo2watch',
+        'heartratewatch', 'healthwatch',
+    ]):
+        return 'Smartwatches'
+
+    # ── Step 6: Tablets ───────────────────────────────────────────────
+    if any(x in n for x in [
+        'tablet', 'ipad',
+        'samsungtab', 'lenovotab',
+        'realmepad', 'mediapad',
+        'firetablet',
+    ]):
+        return 'Tablets'
+
+    # ── Default ───────────────────────────────────────────────────────
+    return 'Accessories'
+
 df['category'] = df['product_name'].apply(infer_category)
+# ── Remove non-tech products ──────────────────────────────────────────
+non_tech_keywords = [
+    # grooming
+    'trimmer', 'shaver', 'beard', 'hair dryer', 'hairdryer',
+    'epilator', 'straightener', 'curler',
+    # electonics
+    'tv ', 'television', 'refrigerator', 'washing machine',
+    # stationery
+    'pen ', 'pens ', 'gel pen', 'ball pen', 'ballpen', 'pencil',
+    'marker', 'highlighter', 'notebook ', 'diary ', 'eraser',
+    'sharpener', 'stapler', 'sticky note',
+    # photography consumables
+    'instax', 'film roll', 'photo film', 'picture format film',
+    'polaroid film',
+    # furniture / home
+    'chair ', 'table ', 'desk ', 'shelf ', 'rack ',
+    # kitchen
+    'mixer', 'grinder', 'juicer', 'toaster', 'microwave',
+    # clothing
+    'shirt', 'pant', 'shoe', 'sandal', 'watch strap',
+]
+
+before = len(df)
+mask = df['product_name'].str.lower().apply(
+    lambda n: not any(x in n for x in non_tech_keywords)
+)
+df = df[mask]
+print(f"Removed {before - len(df)} non-tech products")
 print("\nCategory distribution:")
 print(df['category'].value_counts())
 
